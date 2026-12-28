@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1c2417">
+<title>Map Server — San Diego County</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html,body{margin:0;height:100%;background:#1c2417;font-family:-apple-system,system-ui,sans-serif}
+  #map{position:absolute;inset:0}
+  #hud{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;z-index:1000;
+       background:rgba(20,26,17,.92);color:#e8ecd9;border:1px solid #5a6b45;border-radius:10px;padding:8px 10px;font-size:13px}
+  #hud b{letter-spacing:.08em}
+  #coords{font-family:ui-monospace,Menlo,monospace;font-size:12px;margin-top:2px;word-break:break-all}
+  #bar{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);left:8px;right:8px;z-index:1000;
+       display:flex;gap:6px;flex-wrap:wrap}
+  button{flex:1;min-width:70px;padding:12px 6px;border-radius:10px;border:1px solid #5a6b45;
+         background:rgba(20,26,17,.94);color:#e8ecd9;font-size:14px;font-weight:600}
+  button.on{background:#5a6b45;color:#fff}
+  #msg{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 70px);left:8px;right:8px;z-index:1000;
+       color:#fff;text-shadow:0 1px 3px #000;font-size:13px;text-align:center;pointer-events:none}
+  @media print{ #hud,#bar,#msg,.leaflet-control-container{display:none!important} #map{position:fixed;inset:0} }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="hud"><b>MAP SERVER · SAN DIEGO COUNTY</b>
+  <div id="coords">Tap LOCATE for live position. Drag map, pinch to zoom.</div>
+</div>
+<div id="msg"></div>
+<div id="bar">
+  <button id="locate">◎ Locate</button>
+  <button id="layer">Topo</button>
+  <button id="offline">⬇ Offline</button>
+  <button id="select">▭ Select</button>
+  <button id="print">⎙ Print</button>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// San Diego County bounds
+const SD = L.latLngBounds([32.53,-117.60],[33.51,-116.07]);
+const map = L.map('map',{maxBounds:SD.pad(0.15),minZoom:9,maxZoom:17,zoomControl:false})
+             .fitBounds(SD);
+L.control.scale({imperial:true,metric:true}).addTo(map);
+
+// Military-style topo first (USGS), plus street and satellite
+const topo = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',
+  {attribution:'USGS National Map',maxZoom:16});
+const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {attribution:'© OpenStreetMap',maxZoom:19});
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {attribution:'Esri World Imagery',maxZoom:18});
+let layers=[['Topo',topo],['Street',street],['Sat',sat]], li=0;
+topo.addTo(map);
+document.getElementById('layer').onclick=e=>{
+  map.removeLayer(layers[li][1]); li=(li+1)%layers.length;
+  layers[li][1].addTo(map); e.target.textContent=layers[li][0];
+};
+
+// --- MGRS grid reference (WGS84, standard formula) ---
+function mgrs(lat,lon){
+  const a=6378137,f=1/298.257223563,e2=f*(2-f),k0=0.9996;
+  const zone=Math.floor((lon+180)/6)+1, lon0=(zone-1)*6-180+3;
+  const φ=lat*Math.PI/180, λ=(lon-lon0)*Math.PI/180;
+  const N=a/Math.sqrt(1-e2*Math.sin(φ)**2), T=Math.tan(φ)**2;
+  const C=e2/(1-e2)*Math.cos(φ)**2, A=Math.cos(φ)*λ;
+  const M=a*((1-e2/4-3*e2**2/64-5*e2**3/256)*φ-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*φ)
+        +(15*e2**2/256+45*e2**3/1024)*Math.sin(4*φ)-(35*e2**3/3072)*Math.sin(6*φ));
+  let x=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*e2/(1-e2))*A**5/120)+500000;
+  let y=k0*(M+N*Math.tan(φ)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*e2/(1-e2))*A**6/720));
+  if(lat<0)y+=10000000;
+  const bands='CDEFGHJKLMNPQRSTUVWX', band=bands[Math.floor((lat+80)/8)];
+  const colSets=['ABCDEFGH','JKLMNPQR','STUVWXYZ'], rowSet='ABCDEFGHJKLMNPQRSTUV';
+  const col=colSets[(zone-1)%3][Math.floor(x/100000)-1];
+  let rowIdx=Math.floor(y/100000)%20; if(zone%2===0)rowIdx=(rowIdx+5)%20;
+  const row=rowSet[rowIdx];
+  const e5=String(Math.floor(x%100000)).padStart(5,'0'), n5=String(Math.floor(y%100000)).padStart(5,'0');
+  return `${zone}${band} ${col}${row} ${e5} ${n5}`;
+}
+
+// --- Live location ---
+let me=null, ring=null, watching=false;
+const coords=document.getElementById('coords'), msg=document.getElementById('msg');
+function say(t){msg.textContent=t; setTimeout(()=>{if(msg.textContent===t)msg.textContent=''},5000)}
+document.getElementById('locate').onclick=e=>{
+  if(watching){map.stopLocate();watching=false;e.target.classList.remove('on');return}
+  watching=true; e.target.classList.add('on');
+  map.locate({watch:true,enableHighAccuracy:true,setView:false});
+};
+map.on('locationfound',ev=>{
+  const {lat,lng}=ev.latlng;
+  if(!me){me=L.marker(ev.latlng).addTo(map);ring=L.circle(ev.latlng,{radius:ev.accuracy}).addTo(map);
+          map.setView(ev.latlng,Math.max(map.getZoom(),14));}
+  else{me.setLatLng(ev.latlng);ring.setLatLng(ev.latlng).setRadius(ev.accuracy);}
+  coords.textContent=`MGRS ${mgrs(lat,lng)} · ${lat.toFixed(6)}, ${lng.toFixed(6)} · ±${Math.round(ev.accuracy)} m`;
+});
+map.on('locationerror',()=>say('Location blocked. Allow location for this site in Safari settings.'));
+map.on('click',ev=>{
+  const {lat,lng}=ev.latlng;
+  coords.textContent=`POINT MGRS ${mgrs(lat,lng)} · ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+});
+
+// --- Offline: cache tiles for current view, zooms 10-15 ---
+function tileXY(lat,lon,z){const n=2**z;return[Math.floor((lon+180)/360*n),
+  Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n)];}
+document.getElementById('offline').onclick=async()=>{
+  const b=map.getBounds(), urls=[];
+  for(let z=10;z<=15;z++){
+    const [x1,y1]=tileXY(b.getNorth(),b.getWest(),z),[x2,y2]=tileXY(b.getSouth(),b.getEast(),z);
+    for(let x=x1;x<=x2;x++)for(let y=y1;y<=y2;y++){
+      urls.push(`https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/${z}/${y}/${x}`);
+      urls.push(`https://tile.openstreetmap.org/${z}/${x}/${y}.png`);
+    }
+  }
+  if(urls.length>4000){say(`Area too big (${urls.length} tiles). Zoom in, then tap Offline.`);return}
+  say(`Saving ${urls.length} tiles for offline… keep app open.`);
+  const cache=await caches.open('map-tiles-v1'); let done=0;
+  for(const u of urls){try{await cache.add(u)}catch(_){} if(++done%100===0)say(`Saving offline… ${done}/${urls.length}`)}
+  say(`Offline ready: ${done} tiles saved for this area.`);
+};
+
+// --- Select a section, then print just that section ---
+let selecting=false, selRect=null, startPt=null;
+const selBtn=document.getElementById('select');
+selBtn.onclick=()=>{
+  selecting=!selecting; selBtn.classList.toggle('on',selecting);
+  if(selecting){map.dragging.disable();say('Drag a box over the section to print.');}
+  else map.dragging.enable();
+};
+map.on('mousedown touchstart',ev=>{
+  if(!selecting)return; startPt=ev.latlng;
+  if(selRect)map.removeLayer(selRect);
+  selRect=L.rectangle([startPt,startPt],{color:'#ffd24a',weight:2,fillOpacity:.08}).addTo(map);
+});
+map.on('mousemove touchmove',ev=>{if(selecting&&startPt&&selRect)selRect.setBounds([startPt,ev.latlng])});
+map.on('mouseup touchend',()=>{
+  if(!selecting||!selRect)return; selecting=false;selBtn.classList.remove('on');map.dragging.enable();
+  map.fitBounds(selRect.getBounds());
+  say('Section framed. Tap Print. On iPhone: Share → Print, or screenshot.');
+});
+document.getElementById('print').onclick=()=>window.print();
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
