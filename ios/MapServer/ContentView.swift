@@ -48,7 +48,7 @@ struct ContentView: View {
                     }
                 }
                 .mapStyle(.hybrid(elevation: .realistic))
-                .onLongPressGesture { point in
+                .onTapGesture { point in
                     if let coord = proxy.convert(point, from: .local) { addMark(at: coord) }
                 }
             }
@@ -64,7 +64,7 @@ struct ContentView: View {
                 Text("➤ \(target.name): \(formatDistance(dist)) at \(Int(brg.rounded()))° \(compassPoint(brg))")
                     .font(.headline)
             } else {
-                Text("Long-press map to drop a mark").font(.headline)
+                Text("Tap map to drop a mark").font(.headline)
             }
             HStack {
                 Button("◎ Center") {
