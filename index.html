@@ -37,6 +37,8 @@
   <button id="locate">◎ Locate</button>
   <button id="layer">Topo</button>
   <button id="offline">⬇ Offline</button>
+  <button id="mark">⚑ Mark</button>
+  <button id="route">➤ Route</button>
   <button id="select">▭ Select</button>
   <button id="print">⎙ Print</button>
 </div>
@@ -144,6 +146,79 @@ map.on('mouseup touchend',()=>{
   say('Section framed. Tap Print. On iPhone: Share → Print, or screenshot.');
 });
 document.getElementById('print').onclick=()=>window.print();
+
+// --- Marks + directions (works offline) ---
+// Tap Mark, then tap map to drop a mark. Marks save on phone.
+// Tap Route: road route fetched while online and cached for offline;
+// offline guidance always shows bearing + distance to the mark (military style).
+let marks=JSON.parse(localStorage.getItem('marks')||'[]'), marking=false, target=null, routeLine=null, guideLine=null;
+const markBtn=document.getElementById('mark');
+function saveMarks(){localStorage.setItem('marks',JSON.stringify(marks))}
+function drawMarks(){
+  marks.forEach((m,i)=>{
+    L.marker([m.lat,m.lng]).addTo(map)
+     .bindPopup(`<b>${m.name}</b><br>MGRS ${mgrs(m.lat,m.lng)}<br>
+       <button onclick="setTarget(${i})">Route here</button>
+       <button onclick="delMark(${i})">Delete</button>`);
+  });
+}
+window.setTarget=i=>{target=marks[i];map.closePopup();say(`Target: ${target.name}. Tap Route.`);updateGuide()};
+window.delMark=i=>{marks.splice(i,1);saveMarks();location.reload()};
+markBtn.onclick=()=>{marking=!marking;markBtn.classList.toggle('on',marking);
+  if(marking)say('Tap map to drop mark. Long-press also works.');};
+function addMark(latlng){
+  const name=prompt('Mark name:','Mark '+(marks.length+1)); if(name===null)return;
+  marks.push({name,lat:latlng.lat,lng:latlng.lng}); saveMarks(); drawMarks();
+  target=marks[marks.length-1]; say(`Marked ${name}. Tap Route for directions.`);
+}
+map.on('click',ev=>{if(marking){marking=false;markBtn.classList.remove('on');addMark(ev.latlng)}});
+map.on('contextmenu',ev=>addMark(ev.latlng));
+drawMarks();
+
+function bearingDist(a,b){
+  const R=6371000, φ1=a.lat*Math.PI/180, φ2=b.lat*Math.PI/180, Δφ=(b.lat-a.lat)*Math.PI/180, Δλ=(b.lng-a.lng)*Math.PI/180;
+  const h=Math.sin(Δφ/2)**2+Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2;
+  const dist=2*R*Math.asin(Math.sqrt(h));
+  const y=Math.sin(Δλ)*Math.cos(φ2), x=Math.cos(φ1)*Math.sin(φ2)-Math.sin(φ1)*Math.cos(φ2)*Math.cos(Δλ);
+  return {dist, brg:(Math.atan2(y,x)*180/Math.PI+360)%360};
+}
+const compass=['N','NE','E','SE','S','SW','W','NW'];
+function fmtDist(m){return m<1000?Math.round(m)+' m':(m/1609.34).toFixed(2)+' mi'}
+function updateGuide(){
+  if(!target||!me)return;
+  const {dist,brg}=bearingDist(me.getLatLng(),target);
+  coords.textContent=`➤ ${target.name}: ${fmtDist(dist)} at ${Math.round(brg)}° ${compass[Math.round(brg/45)%8]} · MGRS ${mgrs(target.lat,target.lng)}`;
+  if(guideLine)map.removeLayer(guideLine);
+  guideLine=L.polyline([me.getLatLng(),[target.lat,target.lng]],{color:'#ffd24a',dashArray:'6 8',weight:2}).addTo(map);
+}
+map.on('locationfound',updateGuide);
+
+document.getElementById('route').onclick=async()=>{
+  if(!target){say(marks.length?'Tap a mark, choose Route here.':'No mark yet. Tap Mark, then tap map.');return}
+  if(!me){say('Tap Locate first, need your position.');return}
+  updateGuide();
+  const a=me.getLatLng(), key=`route:${target.name}`;
+  const draw=coordsArr=>{
+    if(routeLine)map.removeLayer(routeLine);
+    routeLine=L.polyline(coordsArr,{color:'#4da3ff',weight:5,opacity:.85}).addTo(map);
+    map.fitBounds(routeLine.getBounds());
+  };
+  try{ // online: fetch road route, cache it for offline
+    const url=`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${target.lng},${target.lat}?overview=full&geometries=geojson&steps=true`;
+    const r=await (await fetch(url)).json();
+    const route=r.routes[0], pts=route.geometry.coordinates.map(c=>[c[1],c[0]]);
+    const steps=route.legs[0].steps.map(s=>`${s.maneuver.type} ${s.maneuver.modifier||''} ${s.name||''} (${fmtDist(s.distance)})`);
+    localStorage.setItem(key,JSON.stringify({pts,steps,dist:route.distance}));
+    draw(pts);
+    say(`Road route: ${fmtDist(route.distance)}. Saved for offline.`);
+    coords.textContent='ROUTE: '+steps.slice(0,6).join(' → ');
+  }catch(_){ // offline: use cached route if saved, else bearing guidance
+    const cached=JSON.parse(localStorage.getItem(key)||'null');
+    if(cached){draw(cached.pts);say(`Offline: saved road route, ${fmtDist(cached.dist)}.`);
+      coords.textContent='ROUTE (saved): '+cached.steps.slice(0,6).join(' → ');}
+    else say('Offline, no saved road route. Follow yellow bearing line. Fetch route once while online to save it.');
+  }
+};
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
