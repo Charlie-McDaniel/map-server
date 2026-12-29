@@ -24,11 +24,12 @@
   button.on{background:#5a6b45;color:#fff}
   #msg{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 70px);left:8px;right:8px;z-index:1000;
        color:#fff;text-shadow:0 1px 3px #000;font-size:13px;text-align:center;pointer-events:none}
+  #nightOverlay{position:absolute;inset:0;background:rgba(255,0,0,.28);mix-blend-mode:multiply;pointer-events:none;z-index:900;display:none}
   @media print{ #hud,#bar,#msg,.leaflet-control-container{display:none!important} #map{position:fixed;inset:0} }
 </style>
 </head>
 <body>
-<div id="map"></div>
+<div id="map"></div><div id="nightOverlay"></div>
 <div id="hud"><b>MAP SERVER · SAN DIEGO COUNTY</b>
   <div id="coords">Tap LOCATE for live position. Drag map, pinch to zoom.</div>
 </div>
@@ -41,6 +42,10 @@
   <button id="route">➤ Route</button>
   <button id="select">▭ Select</button>
   <button id="print">⎙ Print</button>
+  <button id="share">⎙ Share</button>
+  <button id="night">🌙 Night</button>
+  <button id="sos">🆘 SOS</button>
+  <button id="heading">🧭 North-up</button>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -157,13 +162,22 @@ function saveMarks(){localStorage.setItem('marks',JSON.stringify(marks))}
 function drawMarks(){
   marks.forEach((m,i)=>{
     L.marker([m.lat,m.lng]).addTo(map)
-     .bindPopup(`<b>${m.name}</b><br>MGRS ${mgrs(m.lat,m.lng)}<br>
+     .bindPopup(`<b>${m.name}</b>${m.note?'<br>'+m.note:''}<br>MGRS ${mgrs(m.lat,m.lng)}<br>
        <button onclick="setTarget(${i})">Route here</button>
+       <button onclick="editMark(${i})">Rename/note</button>
+       <button onclick="shareMark(${i})">Share</button>
        <button onclick="delMark(${i})">Delete</button>`);
   });
 }
 window.setTarget=i=>{target=marks[i];map.closePopup();say(`Target: ${target.name}. Tap Route.`);updateGuide()};
 window.delMark=i=>{marks.splice(i,1);saveMarks();location.reload()};
+window.editMark=i=>{const n=prompt('Name:',marks[i].name);if(n===null)return;
+  const note=prompt('Note:',marks[i].note||'');marks[i].name=n||marks[i].name;marks[i].note=note||'';
+  saveMarks();location.reload()};
+function locText(name,lat,lng){return `${name}\nMGRS: ${mgrs(lat,lng)}\nLat/Lon: ${lat.toFixed(6)}, ${lng.toFixed(6)}\nApple Maps: https://maps.apple.com/?q=${lat},${lng}\nGoogle Maps: https://maps.google.com/?q=${lat},${lng}`}
+async function shareText(t){if(navigator.share){try{await navigator.share({text:t})}catch(_){}}
+  else{await navigator.clipboard.writeText(t);say('Copied to clipboard.')}}
+window.shareMark=i=>shareText(locText(marks[i].name,marks[i].lat,marks[i].lng));
 markBtn.onclick=()=>{marking=!marking;markBtn.classList.toggle('on',marking);
   if(marking)say('Tap map to drop mark. Long-press also works.');};
 function addMark(latlng){
@@ -220,6 +234,28 @@ document.getElementById('route').onclick=async()=>{
   }
 };
 
+document.getElementById('share').onclick=()=>{
+  if(target)shareText(locText(target.name,target.lat,target.lng));
+  else if(me){const p=me.getLatLng();shareText(locText('My location',p.lat,p.lng))}
+  else say('Drop a mark or tap Locate first.');};
+document.getElementById('night').onclick=e=>{
+  const o=document.getElementById('nightOverlay');
+  const on=o.style.display!=='block';o.style.display=on?'block':'none';
+  e.target.textContent=on?'☀ Day':'🌙 Night';e.target.classList.toggle('on',on);};
+document.getElementById('sos').onclick=()=>{
+  if(!me){say('Tap Locate first for SOS coordinates.');return}
+  const p=me.getLatLng();
+  coords.textContent=`SOS MGRS ${mgrs(p.lat,p.lng)} · ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`;
+  if(confirm('SOS coordinates shown top. Share my location now?'))shareText(locText('SOS my location',p.lat,p.lng));};
+let headingUp=false;
+document.getElementById('heading').onclick=e=>{
+  headingUp=!headingUp;e.target.textContent=headingUp?'🧭 Heading-up ON':'🧭 North-up';
+  e.target.classList.toggle('on',headingUp);
+  if(!headingUp)document.getElementById('map').style.transform='';
+  else say('Heading-up on. Allow motion access if asked.');};
+window.addEventListener('deviceorientationabsolute',ev=>{
+  if(headingUp&&ev.alpha!=null)
+    document.getElementById('map').style.transform=`rotate(${-ev.alpha}deg) scale(1.4)`;});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
