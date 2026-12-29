@@ -1,5 +1,5 @@
 // Offline cache: app shell + map tiles (cache-first for tiles)
-const SHELL = 'map-shell-v1';
+const SHELL = 'map-shell-v2';
 const TILES = 'map-tiles-v1';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(['./', 'index.html', 'manifest.json'])).then(() => self.skipWaiting()));
