@@ -10,6 +10,7 @@ struct Mark: Codable, Identifiable {
     var name: String
     var lat: Double
     var lng: Double
+    var note: String? = nil
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lng) }
 }
 

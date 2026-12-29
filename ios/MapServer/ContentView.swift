@@ -8,6 +8,7 @@ import WidgetKit
 // San Diego County first. Lock-screen widget reads SharedStore.
 final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var location: CLLocation?
+    @Published var heading: Double = 0
     private let manager = CLLocationManager()
     private var lastWidgetReload = Date.distantPast
     private var lastWidgetCoord: CLLocationCoordinate2D?
@@ -18,6 +19,11 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
         manager.desiredAccuracy = kCLLocationAccuracyBest
         manager.requestWhenInUseAuthorization()
         manager.startUpdatingLocation()
+        manager.startUpdatingHeading()
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+        if newHeading.trueHeading >= 0 { heading = newHeading.trueHeading }
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
@@ -54,6 +60,12 @@ struct ContentView: View {
     @State private var centerCoord = CLLocationCoordinate2D(latitude: 32.9, longitude: -116.9)
     @State private var shareImage: UIImage?
     @State private var shareText: String?
+    @State private var nightMode = false
+    @State private var headingUp = false
+    @State private var showSOS = false
+    @State private var editingMark: Mark?
+    @State private var editName = ""
+    @State private var editNote = ""
 
     private let styles: [(String, MapStyle)] = [
         ("Hybrid", .hybrid(elevation: .realistic)),
@@ -88,6 +100,21 @@ struct ContentView: View {
                 }
             }
             guidanceBar
+            if nightMode {
+                Color.red.opacity(0.28).blendMode(.multiply).ignoresSafeArea().allowsHitTesting(false)
+            }
+        }
+        .onChange(of: loc.heading) { _, newHeading in
+            if headingUp, let c = loc.location?.coordinate {
+                camera = .camera(MapCamera(centerCoordinate: c, distance: 5000, heading: newHeading))
+            }
+        }
+        .sheet(isPresented: $showSOS) { sosView }
+        .alert("Edit waypoint", isPresented: Binding(get: { editingMark != nil }, set: { if !$0 { editingMark = nil } })) {
+            TextField("Name", text: $editName)
+            TextField("Note", text: $editNote)
+            Button("Save") { saveEdit() }
+            Button("Cancel", role: .cancel) { editingMark = nil }
         }
         .sheet(item: $shareImage) { image in
             ShareSheet(items: [image])
@@ -134,7 +161,12 @@ struct ContentView: View {
                 }
                 Menu("⚑ Marks") {
                     ForEach(marks) { mark in
-                        Button(mark.name) { target = mark; SharedStore.target = mark }
+                        Menu(mark.name + (mark.note.map { " — \($0)" } ?? "")) {
+                            Button("Go to") { target = mark; SharedStore.target = mark }
+                            Button("Rename / note") { editingMark = mark; editName = mark.name; editNote = mark.note ?? "" }
+                            Button("Share") { shareMark(mark) }
+                            Button("Delete", role: .destructive) { deleteMark(mark) }
+                        }
                     }
                     if !marks.isEmpty {
                         Button("Clear all", role: .destructive) {
@@ -145,6 +177,13 @@ struct ContentView: View {
                 }
             }
             .buttonStyle(.borderedProminent)
+            .font(.subheadline)
+            HStack(spacing: 6) {
+                Button(nightMode ? "☀ Day" : "🌙 Night") { nightMode.toggle() }
+                Button(headingUp ? "🧭 Heading-up ON" : "🧭 North-up") { headingUp.toggle() }
+                Button("🆘 SOS") { showSOS = true }
+            }
+            .buttonStyle(.bordered)
             .font(.subheadline)
         }
         .padding(10)
@@ -216,6 +255,46 @@ struct ContentView: View {
 
     private func shareMark(_ mark: Mark) {
         shareText = locationText(name: mark.name, lat: mark.lat, lng: mark.lng)
+    }
+
+    private func saveEdit() {
+        guard var mark = editingMark else { return }
+        mark.name = editName.isEmpty ? mark.name : editName
+        mark.note = editNote.isEmpty ? nil : editNote
+        if let i = marks.firstIndex(where: { $0.id == mark.id }) { marks[i] = mark }
+        if target?.id == mark.id { target = mark; SharedStore.target = mark }
+        SharedStore.marks = marks
+        editingMark = nil
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    private func deleteMark(_ mark: Mark) {
+        marks.removeAll { $0.id == mark.id }
+        if target?.id == mark.id { target = marks.last; SharedStore.target = target }
+        SharedStore.marks = marks
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    private var sosView: some View {
+        VStack(spacing: 16) {
+            Text("🆘 SOS").font(.largeTitle.bold()).foregroundStyle(.red)
+            if let me = loc.location {
+                Text(mgrsString(lat: me.coordinate.latitude, lng: me.coordinate.longitude))
+                    .font(.title2.monospaced().bold()).multilineTextAlignment(.center)
+                Text(String(format: "%.6f, %.6f", me.coordinate.latitude, me.coordinate.longitude))
+                    .font(.title3.monospaced())
+                Text("Accuracy ±\(Int(me.horizontalAccuracy)) m · Alt \(Int(me.altitude)) m")
+                Button("Share my location") {
+                    showSOS = false
+                    shareText = locationText(name: "SOS my location", lat: me.coordinate.latitude, lng: me.coordinate.longitude)
+                }.buttonStyle(.borderedProminent)
+            } else {
+                Text("Waiting for GPS fix…").font(.headline)
+            }
+            Text("Call 911 if emergency.").font(.subheadline)
+            Button("Close") { showSOS = false }
+        }
+        .padding()
     }
 
     private func snapshot() {
