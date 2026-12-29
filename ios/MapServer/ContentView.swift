@@ -53,6 +53,7 @@ struct ContentView: View {
     @State private var heading: Double = 0
     @State private var centerCoord = CLLocationCoordinate2D(latitude: 32.9, longitude: -116.9)
     @State private var shareImage: UIImage?
+    @State private var shareText: String?
 
     private let styles: [(String, MapStyle)] = [
         ("Hybrid", .hybrid(elevation: .realistic)),
@@ -91,6 +92,9 @@ struct ContentView: View {
         .sheet(item: $shareImage) { image in
             ShareSheet(items: [image])
         }
+        .sheet(item: $shareText) { text in
+            ShareSheet(items: [text])
+        }
     }
 
     private var guidanceBar: some View {
@@ -114,7 +118,20 @@ struct ContentView: View {
                         }
                     }
                 }
-                Button("⎙ Share") { snapshot() }
+                Menu("⎙ Share") {
+                    Button("Map snapshot") { snapshot() }
+                    if let target {
+                        Button("Share \(target.name) coordinates") { shareMark(target) }
+                    }
+                    ForEach(marks) { mark in
+                        Button("Share \(mark.name)") { shareMark(mark) }
+                    }
+                    if let me = loc.location {
+                        Button("Share my location") {
+                            shareText = locationText(name: "My location", lat: me.coordinate.latitude, lng: me.coordinate.longitude)
+                        }
+                    }
+                }
                 Menu("⚑ Marks") {
                     ForEach(marks) { mark in
                         Button(mark.name) { target = mark; SharedStore.target = mark }
@@ -192,6 +209,15 @@ struct ContentView: View {
         }
     }
 
+    private func locationText(name: String, lat: Double, lng: Double) -> String {
+        let mgrs = mgrsString(lat: lat, lng: lng)
+        return "\(name)\nMGRS: \(mgrs)\nLat/Lon: \(String(format: "%.6f, %.6f", lat, lng))\nApple Maps: https://maps.apple.com/?q=\(lat),\(lng)\nGoogle Maps: https://maps.google.com/?q=\(lat),\(lng)"
+    }
+
+    private func shareMark(_ mark: Mark) {
+        shareText = locationText(name: mark.name, lat: mark.lat, lng: mark.lng)
+    }
+
     private func snapshot() {
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(center: centerCoord,
@@ -211,6 +237,8 @@ extension MKPolyline {
         return coords
     }
 }
+
+extension String: Identifiable { public var id: String { self } }
 
 extension UIImage: Identifiable {
     public var id: ObjectIdentifier { ObjectIdentifier(self) }
