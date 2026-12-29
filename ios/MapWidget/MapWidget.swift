@@ -100,6 +100,6 @@ struct MapWidget: Widget {
         }
         .configurationDisplayName("Map Server Directions")
         .description("Mini map plus distance and bearing to your mark.")
-        .supportedFamilies([.accessoryRectangular, .accessoryInline, .systemSmall, .systemMedium])
+        .supportedFamilies([.accessoryRectangular, .systemSmall, .systemMedium])
     }
 }
