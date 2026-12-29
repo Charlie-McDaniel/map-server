@@ -73,20 +73,19 @@ struct MapWidgetEntryView: View {
     var entry: GuidanceEntry
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
+        VStack(alignment: .leading, spacing: 4) {
             if let image = entry.mapImage {
                 Image(uiImage: image)
                     .resizable()
-                    .scaledToFill()
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             Text(entry.text)
-                .font(family == .accessoryInline ? .body : .caption.bold())
+                .font(.caption.bold())
                 .minimumScaleFactor(0.6)
-                .padding(4)
-                .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 6))
-                .foregroundStyle(.white)
-                .padding(2)
+                .lineLimit(2)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .widgetURL(URL(string: "mapserver://open"))
     }
 }
