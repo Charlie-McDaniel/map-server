@@ -9,6 +9,8 @@ import WidgetKit
 final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var location: CLLocation?
     private let manager = CLLocationManager()
+    private var lastWidgetReload = Date.distantPast
+    private var lastWidgetCoord: CLLocationCoordinate2D?
 
     override init() {
         super.init()
@@ -23,7 +25,17 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
         location = loc
         SharedStore.lastLat = loc.coordinate.latitude
         SharedStore.lastLng = loc.coordinate.longitude
-        WidgetCenter.shared.reloadAllTimelines()
+        // Reloading on every GPS update exhausts the widget refresh
+        // budget and iOS stops updating it. Reload at most once a
+        // minute, or after moving 50 m.
+        let moved = lastWidgetCoord.map {
+            loc.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude)) > 50
+        } ?? true
+        if moved || Date().timeIntervalSince(lastWidgetReload) > 60 {
+            lastWidgetReload = Date()
+            lastWidgetCoord = loc.coordinate
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 }
 
