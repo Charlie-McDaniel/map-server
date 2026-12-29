@@ -3,7 +3,8 @@ import MapKit
 import CoreLocation
 import WidgetKit
 
-// Native Map Server: live tracking, marks, bearing guidance.
+// Native Map Server: live tracking, marks, bearing + road-route guidance,
+// layer switch, map rotation, landscape, share/print snapshot.
 // San Diego County first. Lock-screen widget reads SharedStore.
 final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var location: CLLocation?
@@ -33,11 +34,23 @@ struct ContentView: View {
     @State private var camera: MapCameraPosition = .region(
         MKCoordinateRegion(center: .init(latitude: 32.9, longitude: -116.9),
                            span: .init(latitudeDelta: 1.0, longitudeDelta: 1.4)))
+    @State private var styleIndex = 0
+    @State private var routeCoords: [CLLocationCoordinate2D] = []
+    @State private var routeInfo = ""
+    @State private var heading: Double = 0
+    @State private var centerCoord = CLLocationCoordinate2D(latitude: 32.9, longitude: -116.9)
+    @State private var shareImage: UIImage?
+
+    private let styles: [(String, MapStyle)] = [
+        ("Hybrid", .hybrid(elevation: .realistic)),
+        ("Standard", .standard(elevation: .realistic)),
+        ("Satellite", .imagery(elevation: .realistic)),
+    ]
 
     var body: some View {
         ZStack(alignment: .bottom) {
             MapReader { proxy in
-                Map(position: $camera) {
+                Map(position: $camera, interactionModes: [.pan, .zoom, .rotate, .pitch]) {
                     UserAnnotation()
                     ForEach(marks) { mark in
                         Marker(mark.name, coordinate: mark.coordinate)
@@ -46,50 +59,77 @@ struct ContentView: View {
                         MapPolyline(coordinates: [me, target.coordinate])
                             .stroke(.yellow, style: StrokeStyle(lineWidth: 2, dash: [6, 8]))
                     }
+                    if routeCoords.count > 1 {
+                        MapPolyline(coordinates: routeCoords)
+                            .stroke(.blue, lineWidth: 5)
+                    }
                 }
-                .mapStyle(.hybrid(elevation: .realistic))
+                .mapStyle(styles[styleIndex].1)
                 .onTapGesture { point in
                     if let coord = proxy.convert(point, from: .local) { addMark(at: coord) }
                 }
+                .onMapCameraChange { context in
+                    centerCoord = context.region.center
+                    heading = context.camera.heading
+                }
             }
             guidanceBar
+        }
+        .sheet(item: $shareImage) { image in
+            ShareSheet(items: [image])
         }
     }
 
     private var guidanceBar: some View {
         VStack(spacing: 6) {
-            if let me = loc.location, let target {
-                let dist = me.distance(from: CLLocation(latitude: target.lat, longitude: target.lng))
-                let brg = bearingDegrees(from: me.coordinate, to: target.coordinate)
-                Text("➤ \(target.name): \(formatDistance(dist)) at \(Int(brg.rounded()))° \(compassPoint(brg))")
-                    .font(.headline)
-            } else {
-                Text("Tap map to drop a mark").font(.headline)
+            guidanceText
+            Text("Center MGRS \(mgrsString(lat: centerCoord.latitude, lng: centerCoord.longitude)) · heading \(Int(heading.rounded()))°")
+                .font(.caption.monospaced())
+            if !routeInfo.isEmpty {
+                Text(routeInfo).font(.caption).lineLimit(2)
             }
-            HStack {
-                Button("◎ Center") {
-                    if let c = loc.location?.coordinate {
-                        camera = .region(MKCoordinateRegion(center: c,
-                            span: .init(latitudeDelta: 0.05, longitudeDelta: 0.05)))
-                    }
-                }
+            HStack(spacing: 6) {
+                Button("◎ Center") { centerOnMe() }
+                Button(styles[styleIndex].0) { styleIndex = (styleIndex + 1) % styles.count }
+                Button("➤ Route") { fetchRoute() }
+                Button("⎙ Share") { snapshot() }
                 Menu("⚑ Marks") {
                     ForEach(marks) { mark in
                         Button(mark.name) { target = mark; SharedStore.target = mark }
                     }
                     if !marks.isEmpty {
                         Button("Clear all", role: .destructive) {
-                            marks = []; target = nil
+                            marks = []; target = nil; routeCoords = []; routeInfo = ""
                             SharedStore.marks = []; SharedStore.target = nil
                         }
                     }
                 }
             }
             .buttonStyle(.borderedProminent)
+            .font(.subheadline)
         }
-        .padding()
+        .padding(10)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-        .padding()
+        .padding(8)
+    }
+
+    @ViewBuilder private var guidanceText: some View {
+        if let me = loc.location, let target {
+            let dist = me.distance(from: CLLocation(latitude: target.lat, longitude: target.lng))
+            let brg = bearingDegrees(from: me.coordinate, to: target.coordinate)
+            Text("➤ \(target.name): \(formatDistance(dist)) at \(Int(brg.rounded()))° \(compassPoint(brg))")
+                .font(.headline)
+        } else if loc.location == nil {
+            Text("Waiting for GPS… tap map to drop a mark").font(.headline)
+        } else {
+            Text("Tap map to drop a mark").font(.headline)
+        }
+    }
+
+    private func centerOnMe() {
+        if let c = loc.location?.coordinate {
+            camera = .camera(MapCamera(centerCoordinate: c, distance: 5000, heading: heading))
+        }
     }
 
     private func addMark(at coord: CLLocationCoordinate2D) {
@@ -100,4 +140,55 @@ struct ContentView: View {
         SharedStore.target = mark
         WidgetCenter.shared.reloadAllTimelines()
     }
+
+    private func fetchRoute() {
+        guard let me = loc.location, let target else {
+            routeInfo = "Need GPS fix and a mark first."
+            return
+        }
+        let request = MKDirections.Request()
+        request.source = MKMapItem(placemark: MKPlacemark(coordinate: me.coordinate))
+        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: target.coordinate))
+        request.transportType = .automobile
+        MKDirections(request: request).calculate { response, error in
+            if let route = response?.routes.first {
+                routeCoords = route.polyline.coordinates
+                let steps = route.steps.prefix(4).map(\.instructions).joined(separator: " → ")
+                routeInfo = "Road: \(formatDistance(route.distance)) · \(steps)"
+            } else {
+                routeInfo = "No road route (offline?). Follow yellow bearing line."
+            }
+        }
+    }
+
+    private func snapshot() {
+        let options = MKMapSnapshotter.Options()
+        options.region = MKCoordinateRegion(center: centerCoord,
+            span: .init(latitudeDelta: 0.2, longitudeDelta: 0.2))
+        options.size = CGSize(width: 1200, height: 900)
+        options.mapType = styleIndex == 1 ? .standard : .hybrid
+        MKMapSnapshotter(options: options).start { snap, _ in
+            if let image = snap?.image { shareImage = image }
+        }
+    }
+}
+
+extension MKPolyline {
+    var coordinates: [CLLocationCoordinate2D] {
+        var coords = [CLLocationCoordinate2D](repeating: kCLLocationCoordinate2DInvalid, count: pointCount)
+        getCoordinates(&coords, range: NSRange(location: 0, length: pointCount))
+        return coords
+    }
+}
+
+extension UIImage: Identifiable {
+    public var id: ObjectIdentifier { ObjectIdentifier(self) }
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
