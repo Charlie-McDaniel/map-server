@@ -31,6 +31,7 @@ struct ContentView: View {
     @StateObject private var loc = LocationManager()
     @State private var marks: [Mark] = SharedStore.marks
     @State private var target: Mark? = SharedStore.target
+    @State private var startMark: Mark?
     @State private var camera: MapCameraPosition = .region(
         MKCoordinateRegion(center: .init(latitude: 32.9, longitude: -116.9),
                            span: .init(latitudeDelta: 1.0, longitudeDelta: 1.4)))
@@ -91,7 +92,16 @@ struct ContentView: View {
             HStack(spacing: 6) {
                 Button("◎ Center") { centerOnMe() }
                 Button(styles[styleIndex].0) { styleIndex = (styleIndex + 1) % styles.count }
-                Button("➤ Route") { fetchRoute() }
+                Menu("➤ Route") {
+                    Button("From my location") { fetchRoute(from: nil) }
+                    ForEach(marks) { a in
+                        Menu("From \(a.name)") {
+                            ForEach(marks.filter { $0.id != a.id }) { b in
+                                Button("to \(b.name)") { target = b; SharedStore.target = b; fetchRoute(from: a) }
+                            }
+                        }
+                    }
+                }
                 Button("⎙ Share") { snapshot() }
                 Menu("⚑ Marks") {
                     ForEach(marks) { mark in
@@ -141,13 +151,22 @@ struct ContentView: View {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    private func fetchRoute() {
-        guard let me = loc.location, let target else {
-            routeInfo = "Need GPS fix and a mark first."
+    private func fetchRoute(from start: Mark?) {
+        guard let target else {
+            routeInfo = "Drop a mark first."
+            return
+        }
+        let sourceCoord: CLLocationCoordinate2D
+        if let start {
+            sourceCoord = start.coordinate
+        } else if let me = loc.location {
+            sourceCoord = me.coordinate
+        } else {
+            routeInfo = "Need GPS fix, or pick From a mark."
             return
         }
         let request = MKDirections.Request()
-        request.source = MKMapItem(placemark: MKPlacemark(coordinate: me.coordinate))
+        request.source = MKMapItem(placemark: MKPlacemark(coordinate: sourceCoord))
         request.destination = MKMapItem(placemark: MKPlacemark(coordinate: target.coordinate))
         request.transportType = .automobile
         MKDirections(request: request).calculate { response, error in
