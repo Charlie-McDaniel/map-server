@@ -22,7 +22,7 @@
   button{flex:1;min-width:70px;padding:12px 6px;border-radius:10px;border:1px solid #5a6b45;
          background:rgba(20,26,17,.94);color:#e8ecd9;font-size:14px;font-weight:600}
   button.on{background:#5a6b45;color:#fff}
-  #msg{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 70px);left:8px;right:8px;z-index:1000;
+  #msg{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 178px);left:8px;right:8px;z-index:1000;
        color:#fff;text-shadow:0 1px 3px #000;font-size:13px;text-align:center;pointer-events:none}
   #nightOverlay{position:absolute;inset:0;background:rgba(255,0,0,.28);mix-blend-mode:multiply;pointer-events:none;z-index:900;display:none}
   @media print{ #hud,#bar,#msg,.leaflet-control-container{display:none!important} #map{position:fixed;inset:0} }
@@ -30,7 +30,7 @@
 </head>
 <body>
 <div id="map"></div><div id="nightOverlay"></div>
-<div id="hud"><b>MAP SERVER · SAN DIEGO COUNTY</b>
+<div id="hud"><b>MAP SERVER · SAN DIEGO COUNTY</b> <span style="opacity:.65;font-size:11px">web v3</span>
   <div id="coords">Tap LOCATE for live position. Drag map, pinch to zoom.</div>
 </div>
 <div id="msg"></div>
@@ -248,15 +248,32 @@ document.getElementById('sos').onclick=()=>{
   coords.textContent=`SOS MGRS ${mgrs(p.lat,p.lng)} · ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`;
   if(confirm('SOS coordinates shown top. Share my location now?'))shareText(locText('SOS my location',p.lat,p.lng));};
 let headingUp=false;
-document.getElementById('heading').onclick=e=>{
+document.getElementById('heading').onclick=async e=>{
   headingUp=!headingUp;e.target.textContent=headingUp?'🧭 Heading-up ON':'🧭 North-up';
   e.target.classList.toggle('on',headingUp);
-  if(!headingUp)document.getElementById('map').style.transform='';
-  else say('Heading-up on. Allow motion access if asked.');};
-window.addEventListener('deviceorientationabsolute',ev=>{
-  if(headingUp&&ev.alpha!=null)
-    document.getElementById('map').style.transform=`rotate(${-ev.alpha}deg) scale(1.4)`;});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+  if(!headingUp){document.getElementById('map').style.transform='';return}
+  // iOS needs explicit motion permission, asked from this tap
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){
+    try{const r=await DeviceOrientationEvent.requestPermission();
+      if(r!=='granted')say('Motion access denied. Heading-up needs it in Safari settings.');}catch(_){}
+  }
+  say('Heading-up on. Turn phone, map follows.');};
+function onHeading(ev){
+  if(!headingUp)return;
+  // iOS: webkitCompassHeading is degrees clockwise from north; others: alpha is counter-clockwise
+  const h=(ev.webkitCompassHeading!=null)?ev.webkitCompassHeading:(ev.alpha!=null?360-ev.alpha:null);
+  if(h!=null)document.getElementById('map').style.transform=`rotate(${-h}deg) scale(1.4)`;
+}
+window.addEventListener('deviceorientation',onHeading);
+window.addEventListener('deviceorientationabsolute',onHeading);
+if('serviceWorker' in navigator){
+  // Force an update check each open, reload once when a new version takes over,
+  // so Home Screen shortcut stops serving stale shell silently.
+  let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(reloading)return;reloading=true;location.reload();});
+  navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
+}
 </script>
 </body>
 </html>
