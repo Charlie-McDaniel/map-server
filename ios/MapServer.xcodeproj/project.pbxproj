@@ -1,0 +1,227 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+/* Begin PBXBuildFile section */
+		DB3EA7D6A9D2D6CA7CFF686B /* MapServerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CD3188BE63955685216763 /* MapServerApp.swift */; };
+		B1B2E6A492EE820920953213 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5941AFC04EF80FAC4D58B241 /* ContentView.swift */; };
+		EEEB0129C67E8DDA98ABAC2E /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 639D27585F5C2AC84A83EA8C /* Shared.swift */; };
+		6896AA72B05C26CC5CFB6E7E /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 639D27585F5C2AC84A83EA8C /* Shared.swift */; };
+		508E627E7C23804372FE902C /* MapWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 144AB0FADC7C643E4FC0EE27 /* MapWidget.swift */; };
+		5F8CA2EDE35B98BFA99B336B /* Assets.xcassets in Sources */ = {isa = PBXBuildFile; fileRef = AC7BBAC97DDA01C77A034045 /* Assets.xcassets */; };
+		8CE2D9462D7FC1797188D951 /* Assets.xcassets in Sources */ = {isa = PBXBuildFile; fileRef = DC9F07086B0CACE19192D818 /* Assets.xcassets */; };
+		40032C8F4D3F553104F13371 /* MapWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = BEFC0D5110D2471094B23F1E /* MapWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+		3E0619799DC03CC8F0AB41EE /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 4DC844ABCCFC0D132D087C1C /* Project object */; proxyType = 1; remoteGlobalIDString = 7F56226B5929950B267B5780; remoteInfo = MapWidget; };
+		D79A96ACE85F256CE934ADC1 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = 7F56226B5929950B267B5780 /* MapWidget */; targetProxy = 3E0619799DC03CC8F0AB41EE /* PBXContainerItemProxy */; };
+		35CD3188BE63955685216763 /* MapServerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapServerApp.swift; sourceTree = "<group>"; };
+		5941AFC04EF80FAC4D58B241 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		639D27585F5C2AC84A83EA8C /* Shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared.swift; sourceTree = "<group>"; };
+		144AB0FADC7C643E4FC0EE27 /* MapWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapWidget.swift; sourceTree = "<group>"; };
+		FEBE63315B42C1896DED39C4 /* MapServer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MapServer.entitlements; sourceTree = "<group>"; };
+		8438B00B0D71A3EB2B3C68BA /* MapWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MapWidget.entitlements; sourceTree = "<group>"; };
+		AC7BBAC97DDA01C77A034045 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		DC9F07086B0CACE19192D818 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7BCCADA3021C07D12E775CB5 /* MapServer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MapServer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BEFC0D5110D2471094B23F1E /* MapWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MapWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		37869DC4DD373BDFD88B2613 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		2143F9F4DC1217C8E6A39897 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		095FEE2E633C50D24407F2D6 /* MapServer */ = {isa = PBXGroup; children = (35CD3188BE63955685216763, 5941AFC04EF80FAC4D58B241, 639D27585F5C2AC84A83EA8C, AC7BBAC97DDA01C77A034045, FEBE63315B42C1896DED39C4, ); path = MapServer; sourceTree = "<group>"; };
+		6F230C62CFDF7E105F8BC4CC /* MapWidget */ = {isa = PBXGroup; children = (144AB0FADC7C643E4FC0EE27, DC9F07086B0CACE19192D818, 8438B00B0D71A3EB2B3C68BA, ); path = MapWidget; sourceTree = "<group>"; };
+		BF7A2D27A78D590BDEF15AF2 /* Products */ = {isa = PBXGroup; children = (7BCCADA3021C07D12E775CB5, BEFC0D5110D2471094B23F1E, ); name = Products; sourceTree = "<group>"; };
+		175C932161BEBF3B8BB1F58C /* Frameworks */ = {isa = PBXGroup; children = (); name = Frameworks; sourceTree = "<group>"; };
+		5928955287B8089ED2177128 = {isa = PBXGroup; children = (095FEE2E633C50D24407F2D6, 6F230C62CFDF7E105F8BC4CC, 175C932161BEBF3B8BB1F58C, BF7A2D27A78D590BDEF15AF2, ); sourceTree = "<group>"; };
+		6439CF22188FA14BBD363342 /* MapServer */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 16341B79FBD50A6613284F33 /* Build configuration list for PBXNativeTarget "MapServer" */;
+			buildPhases = (4A559F4328B4DE1F7299E560, 37869DC4DD373BDFD88B2613, 57135DEEBA5CEFA8CA053F0B, A171C463B98F9728857281A5, );
+			buildRules = ();
+			dependencies = (D79A96ACE85F256CE934ADC1, );
+			name = MapServer;
+			productName = MapServer;
+			productReference = 7BCCADA3021C07D12E775CB5 /* MapServer.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7F56226B5929950B267B5780 /* MapWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 146B78D54BE76611CA956916 /* Build configuration list for PBXNativeTarget "MapWidget" */;
+			buildPhases = (F84EF21CC6559818270AFA9A, 2143F9F4DC1217C8E6A39897, 72B0EAB05AD2949ACD3FF2A1, );
+			buildRules = ();
+			dependencies = ();
+			name = MapWidget;
+			productName = MapWidget;
+			productReference = BEFC0D5110D2471094B23F1E /* MapWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		4DC844ABCCFC0D132D087C1C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1500; LastUpgradeCheck = 1500; TargetAttributes = {6439CF22188FA14BBD363342 = {CreatedOnToolsVersion = 15.0; }; 7F56226B5929950B267B5780 = {CreatedOnToolsVersion = 15.0; }; }; };
+			buildConfigurationList = 9039C5CFCC81BA53DEA7679B /* Build configuration list for PBXProject "MapServer" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = 5928955287B8089ED2177128;
+			productRefGroup = BF7A2D27A78D590BDEF15AF2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (6439CF22188FA14BBD363342, 7F56226B5929950B267B5780, );
+		};
+		57135DEEBA5CEFA8CA053F0B /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (5F8CA2EDE35B98BFA99B336B, ); runOnlyForDeploymentPostprocessing = 0; };
+		72B0EAB05AD2949ACD3FF2A1 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (8CE2D9462D7FC1797188D951, ); runOnlyForDeploymentPostprocessing = 0; };
+		4A559F4328B4DE1F7299E560 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (DB3EA7D6A9D2D6CA7CFF686B, B1B2E6A492EE820920953213, EEEB0129C67E8DDA98ABAC2E, ); runOnlyForDeploymentPostprocessing = 0; };
+		F84EF21CC6559818270AFA9A /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (508E627E7C23804372FE902C, 6896AA72B05C26CC5CFB6E7E, ); runOnlyForDeploymentPostprocessing = 0; };
+		A171C463B98F9728857281A5 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (40032C8F4D3F553104F13371, );
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		23B079F7FF4635FCE9307A6B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		24D7E980E75A298E54B03BE8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F6026E41288CE22A93DE66C6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = MapServer/MapServer.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocationalwaysAndWhenInUseUsageDescription = "Shows your live position and guidance to marks.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shows your live position and guidance to marks.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.charliemcdaniel.mapserver;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D03A1A0C7A462E66CA63A4AF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = MapServer/MapServer.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocationalwaysAndWhenInUseUsageDescription = "Shows your live position and guidance to marks.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Shows your live position and guidance to marks.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.charliemcdaniel.mapserver;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		79DA9A9BFC5E255C9FFA986C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = MapWidget/MapWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = MapWidget;
+				INFOPLIST_FILE = MapWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.charliemcdaniel.mapserver.MapWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B5787AA11246D74CF0D0077A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = MapWidget/MapWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = MapWidget;
+				INFOPLIST_FILE = MapWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.charliemcdaniel.mapserver.MapWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		9039C5CFCC81BA53DEA7679B /* Build configuration list for PBXProject "MapServer" */ = {isa = XCConfigurationList; buildConfigurations = (23B079F7FF4635FCE9307A6B, 24D7E980E75A298E54B03BE8, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		16341B79FBD50A6613284F33 /* Build configuration list for PBXNativeTarget "MapServer" */ = {isa = XCConfigurationList; buildConfigurations = (F6026E41288CE22A93DE66C6, D03A1A0C7A462E66CA63A4AF, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		146B78D54BE76611CA956916 /* Build configuration list for PBXNativeTarget "MapWidget" */ = {isa = XCConfigurationList; buildConfigurations = (79DA9A9BFC5E255C9FFA986C, B5787AA11246D74CF0D0077A, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = 4DC844ABCCFC0D132D087C1C /* Project object */;
+}
